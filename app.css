@@ -103,7 +103,7 @@ details.sec[open] > summary { border-radius: 15px 15px 0 0; border-bottom: 1px s
 details.sec > summary::-webkit-details-marker { display: none; }
 details.sec > summary::after { content: "펼치기"; margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 500; }
 details.sec[open] > summary::after { content: "접기"; }
-.fields { padding: 0 16px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.fields { padding: 0 16px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-items: end; }        /* 이름표가 두 줄이어도 옆 칸과 상자 높이가 맞게 */
 .fields .full { grid-column: 1 / -1; }
 label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #3e4c36; font-weight: 600; }
 label.f input, label.f select {
@@ -125,21 +125,32 @@ label.f input:focus, label.f select:focus { outline: 3px solid rgba(74, 132, 24,
 .rq b { font-size: 11px; font-weight: 800; padding: 0 7px; border-radius: 999px; line-height: 1.6; white-space: nowrap; }
 .rq .no { background: #fff1dc; color: #a35400; border: 1px solid #f0bf76; }
 .rq .ok { display: none; background: #eaf5dd; color: #3d8a1c; border: 1px solid #b9dc8f; }
-label.f.req .rq, .req-legend .rq,
-form:has(input[name="md_mode"][value="flow"]:checked) label.f[data-req-when="md_mode=flow"] .rq { display: inline; }
-label.f.req input:placeholder-shown,
-form:has(input[name="md_mode"][value="flow"]:checked) label.f[data-req-when="md_mode=flow"] input:placeholder-shown {
+/* 고른 것에 따라 필수가 되는 칸(req_when): 슬러지량×TS의 피드 TS, 고정식 수동·수직형의 탈리, 세척 n사이클마다·하루 n회의 n */
+.req-legend .rq,
+:is(label.f.req, form:has(input[name="md_mode"][value="flow"]:checked) label.f[data-req-when="md_mode=flow"], form:has(input[name="kind"]:is([value="fixed"], [value="auto"]):checked):has(input[name="drive"][value="manual"]:checked) label.f[data-req-when="drive=manual"], form:has(input[name="kind"][value="vertical"]:checked) label.f[data-req-when="kind=vertical"], form:has(select[name="c_wmode"] option:is([value="every"], [value="day"]):checked) label.f[data-req-when="c_wmode=every|day"]) .rq { display: inline; }
+:is(label.f.req, form:has(input[name="md_mode"][value="flow"]:checked) label.f[data-req-when="md_mode=flow"], form:has(input[name="kind"]:is([value="fixed"], [value="auto"]):checked):has(input[name="drive"][value="manual"]:checked) label.f[data-req-when="drive=manual"], form:has(input[name="kind"][value="vertical"]:checked) label.f[data-req-when="kind=vertical"], form:has(select[name="c_wmode"] option:is([value="every"], [value="day"]):checked) label.f[data-req-when="c_wmode=every|day"]) input:placeholder-shown {
   border: 1.5px solid #e39a2d; background: #fffaf1; box-shadow: 0 0 0 3px rgba(227, 154, 45, .12); }
-label.f.req input:not(:placeholder-shown),
-form:has(input[name="md_mode"][value="flow"]:checked) label.f[data-req-when="md_mode=flow"] input:not(:placeholder-shown) { border-color: #8cbf4f; }
-label.f.req:has(input:not(:placeholder-shown)) .rq .no,
-form:has(input[name="md_mode"][value="flow"]:checked) label.f[data-req-when="md_mode=flow"]:has(input:not(:placeholder-shown)) .rq .no { display: none; }
-label.f.req:has(input:not(:placeholder-shown)) .rq .ok,
-form:has(input[name="md_mode"][value="flow"]:checked) label.f[data-req-when="md_mode=flow"]:has(input:not(:placeholder-shown)) .rq .ok { display: inline; }
-label.f .lt { display: block; }
+:is(label.f.req, form:has(input[name="md_mode"][value="flow"]:checked) label.f[data-req-when="md_mode=flow"], form:has(input[name="kind"]:is([value="fixed"], [value="auto"]):checked):has(input[name="drive"][value="manual"]:checked) label.f[data-req-when="drive=manual"], form:has(input[name="kind"][value="vertical"]:checked) label.f[data-req-when="kind=vertical"], form:has(select[name="c_wmode"] option:is([value="every"], [value="day"]):checked) label.f[data-req-when="c_wmode=every|day"]) input:not(:placeholder-shown) { border-color: #8cbf4f; }
+:is(label.f.req, form:has(input[name="md_mode"][value="flow"]:checked) label.f[data-req-when="md_mode=flow"], form:has(input[name="kind"]:is([value="fixed"], [value="auto"]):checked):has(input[name="drive"][value="manual"]:checked) label.f[data-req-when="drive=manual"], form:has(input[name="kind"][value="vertical"]:checked) label.f[data-req-when="kind=vertical"], form:has(select[name="c_wmode"] option:is([value="every"], [value="day"]):checked) label.f[data-req-when="c_wmode=every|day"]):has(input:not(:placeholder-shown)) .rq .no { display: none; }
+:is(label.f.req, form:has(input[name="md_mode"][value="flow"]:checked) label.f[data-req-when="md_mode=flow"], form:has(input[name="kind"]:is([value="fixed"], [value="auto"]):checked):has(input[name="drive"][value="manual"]:checked) label.f[data-req-when="drive=manual"], form:has(input[name="kind"][value="vertical"]:checked) label.f[data-req-when="kind=vertical"], form:has(select[name="c_wmode"] option:is([value="every"], [value="day"]):checked) label.f[data-req-when="c_wmode=every|day"]):has(input:not(:placeholder-shown)) .rq .ok { display: inline; }
+label.f .lt { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.lt .rq, .lt .ck b { margin-left: 0; } .lt span { display: contents; }
 .rq-s { margin-left: 2px; font-style: normal; font-size: 11px; font-weight: 800; padding: 0 8px; border-radius: 999px; line-height: 1.6;
   background: #fff1dc; color: #a35400; border: 1px solid #f0bf76; }
 .req-legend { margin: -4px 0 12px; font-size: 13px; color: var(--muted); }
+/* ④ 사이클 칸: '필수 선택'(늘 하나가 골라져 있다), '확인'(비우면 기본값 — 채우거나 고르면 '✓ 입력') */
+.pk, .ck b { margin-left: 6px; font-style: normal; font-size: 11px; font-weight: 800; padding: 0 7px; border-radius: 999px; line-height: 1.6; white-space: nowrap;
+  vertical-align: 1px; }
+.pk, .ck .ok { background: #eaf5dd; color: #3d8a1c; border: 1px solid #b9dc8f; }
+.ck { font-style: normal; }
+.ck .no { background: #f1f3ee; color: #55624b; border: 1px solid #c9d3bd; }
+.ck .ok { display: none; }
+label.f:has(input:not(:placeholder-shown)) .ck .no, label.f:has(select):not(:has(option[value="auto"]:checked)) .ck .no { display: none; }
+label.f:has(input:not(:placeholder-shown)) .ck .ok, label.f:has(select):not(:has(option[value="auto"]:checked)) .ck .ok { display: inline; }
+.need-legend { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; color: var(--muted); }
+.need-legend .req-legend { margin: 0; }
+.need-legend .pk, .need-legend .ck b, .need-legend .rq { margin-left: 0; }
+.nk { font-style: normal; font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 999px; line-height: 1.6; white-space: nowrap; color: #6c7863; border: 1px dashed #c3cdb7; }
 label.c { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 36px; }
 label.c input { width: 20px; height: 20px; accent-color: var(--brand); }
 .seg { display: flex; gap: 6px; }
@@ -184,3 +195,15 @@ table.mini th, table.mini td { padding: 7px 4px; border-top: 1px solid var(--lin
 table.mini th:first-child, table.mini td:first-child { text-align: left; }
 table.mini thead th { border-top: 0; color: var(--muted); font-weight: 600; font-size: 12px; }
 .login { max-width: 420px; margin: 8vh auto 0; }
+
+/* 사이클 1회·하루 운전(2026-11-30): 칸이 많은 고르기 단추는 여러 줄, 작은 제목, 다른 날 시험 줄 */
+.seg.wrap { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
+.seg.wrap span { padding: 4px 6px; text-align: center; line-height: 1.25; }
+.seg.c2 label:last-child:nth-child(odd) { grid-column: 1 / -1; }                                          /* 두 칸씩 놓고 남는 하나는 한 줄 전체 */
+.seg.c3 { grid-template-columns: repeat(6, minmax(0, 1fr)); } .seg.c3 label { grid-column: span 2; } .seg.c3 label:nth-child(n+4) { grid-column: span 3; }   /* 다섯 개: 세 칸 + 두 칸 */
+.fields p.lbl, .days p.lbl { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: #3e4c36; }
+.days { display: grid; gap: 6px; }
+.days .dy-head, .days .dy-row { display: grid; grid-template-columns: 44px repeat(5, minmax(0, 1fr)); gap: 5px; align-items: center; }
+.days .dy-head span, .days .dy-row > span { font-size: 12px; color: #3e4c36; font-weight: 600; }
+.days input { width: 100%; min-height: 42px; padding: 0 6px; font-size: 15px; border: 1px solid var(--field-line); border-radius: 9px; background: #fff; color: inherit; box-sizing: border-box; }
+.days input:focus { outline: 3px solid rgba(74, 132, 24, .16); border-color: var(--brand); }
