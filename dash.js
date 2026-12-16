@@ -154,3 +154,56 @@
     }
   });
 })();
+
+// ---------------------------------------------------------------- 휴대폰의 ‘규격’ 화면(2026-12-16): 주문 번호 복사, 주문 번호로 채우기
+(function () {
+  if (window.__fpSpecBound) return;
+  window.__fpSpecBound = true;
+  function say(btn, ok) {
+    btn.textContent = ok ? "복사됨" : "복사 안 됨";
+    setTimeout(function () { btn.textContent = "복사"; }, 1800);
+  }
+  function oldCopy(text) {                               // 클립보드 기능이 없는 브라우저·http 주소(사내 서버판)
+    var ta = document.createElement("textarea"), ok = false;
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;left:0;top:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+  // 입력 화면을 열 때 내려갈 칸: 주소의 goto(결과 화면의 ‘입력창’ 단추), 없으면 화면이 짚은 칸(읽지 못한 주문 번호 — data-goto-name)
+  window.fpGotoName = function (name) {
+    var el = name ? null : document.querySelector("[data-goto-name]");
+    return name || (el ? el.getAttribute("data-goto-name") : "");
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest(".fpd-spec [data-copy]") : null;
+    if (!b) return;
+    var text = b.getAttribute("data-copy");
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { say(b, true); }, function () { say(b, oldCopy(text)); });
+    } else {
+      say(b, oldCopy(text));
+    }
+  });
+  // ‘읽어서 설정표 채우기’: 설정표 양식(data-carry = 그 양식의 id)에 넣은 값을 함께 보낸다 — 번호를 읽지 못해도 넣은 값이 남게.
+  // 잡는 차례(capture)에 실어 두면 설치형 앱(app.js의 submit 처리)과 서버판(브라우저의 보통 제출)이 모두 같은 값을 보낸다
+  document.addEventListener("submit", function (e) {
+    var f = e.target, id = f && f.getAttribute ? f.getAttribute("data-carry") : "";
+    var from = id ? document.getElementById(id) : null;
+    if (!from) return;
+    Array.prototype.slice.call(f.querySelectorAll("input[data-carried]")).forEach(function (x) { x.remove(); });
+    new FormData(from).forEach(function (v, k) {
+      if (k === "mode" || k === "run" || !v) return;
+      var h = document.createElement("input");
+      h.type = "hidden";
+      h.name = k;
+      h.value = v;
+      h.setAttribute("data-carried", "");
+      f.appendChild(h);
+    });
+  }, true);
+})();

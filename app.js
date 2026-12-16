@@ -256,6 +256,11 @@
     st.guarded = true;
   }
 
+  // 세 화면(주소의 mode 값 → 이름). 모르는 값은 설계로 본다 — fpapp/mobile/forms.py의 MODES와 같다
+  const MODES = { design: "설계", judge: "판정", spec: "규격" };
+  const isMode = (v) => Object.prototype.hasOwnProperty.call(MODES, v);
+  const modeOf = (v) => (isMode(v) ? v : "design");
+
   // ------------------------------------------------------------------ 확인 창(나가기·덮어쓰기·지우기)
   function ask({ title, text, ok = "확인", cancel = "취소", danger = false }) {
     return new Promise((resolve) => {
@@ -279,7 +284,7 @@
   }
   const askExit = () => ask({
     title: "정말 나가시겠습니까?",
-    text: "나가면 지금까지 넣은 입력값과 계산 결과가 지워집니다.\n남겨 두려면 ‘취소’를 누르고 설계·판정 입력 화면의 ‘입력 저장’을 먼저 누르세요.",
+    text: "나가면 지금까지 넣은 입력값과 계산 결과가 지워집니다.\n남겨 두려면 ‘취소’를 누르고 설계·판정·규격 입력 화면의 ‘입력 저장’을 먼저 누르세요.",
     ok: "나가기", cancel: "취소", danger: true,
   });
 
@@ -327,10 +332,10 @@
   async function saveInputs(btn) {
     const form = btn.closest("form");
     if (!form) return;
-    const mode = btn.dataset.save === "judge" ? "judge" : "design";
+    const mode = modeOf(btn.dataset.save);
     const q = new URLSearchParams(new FormData(form)).toString();
     const proj = ((form.elements.project && form.elements.project.value) || "").trim();
-    const name = proj || `이름 없음 ${stamp(new Date()).slice(5)}`;     // 프로젝트 이름이 없으면 저장 시각으로 구별
+    const name = proj || st.rt.saved_name(mode, q) || `이름 없음 ${stamp(new Date()).slice(5)}`;     // 프로젝트 이름이 없으면 규격은 주문 번호, 설계·판정은 저장 시각으로 구별
     const all = savedGet();
     const list = Array.isArray(all[mode]) ? all[mode] : [];
     const i = list.findIndex((x) => x.name === name);
@@ -346,7 +351,7 @@
   }
   function openSaved(mode) {
     const list = savedGet()[mode] || [];
-    $("sheet-title").textContent = mode === "judge" ? "저장한 판정 입력" : "저장한 설계 입력";
+    $("sheet-title").textContent = `저장한 ${MODES[mode]} 입력`;
     $("sheet-list").innerHTML = list.length
       ? list.map((x, i) => `<li><div class="nm"><b>${esc(x.name)}</b><span>${esc(stamp(new Date(x.at)))}</span></div>` +
           `<div class="sb"><button type="button" data-pick="${i}">불러오기</button><button type="button" class="del" data-del="${i}">지우기</button></div></li>`).join("")
@@ -356,7 +361,7 @@
   }
   $("sheet").addEventListener("click", async (e) => {
     const t = e.target;
-    const mode = $("sheet").dataset.mode === "judge" ? "judge" : "design";
+    const mode = modeOf($("sheet").dataset.mode);
     if (t === $("sheet") || t.closest("#sheet-close")) {
       $("sheet").hidden = true;
       return;
@@ -397,16 +402,17 @@
         goReplace("#/dash?" + last[last.mode]);
       } else {
         goReplace("#/home");
-        toast("아직 계산한 결과가 없습니다. 설계·판정에서 계산하면 ‘결과’에 나옵니다.");
+        toast("아직 계산한 결과가 없습니다. 설계·판정·규격에서 계산하면 ‘결과’에 나옵니다.");
       }
       return;
     }
-    if (path === "/switch") {                                       // 설계 ↔ 판정 전환
-      const mode = new URLSearchParams(query).get("mode") === "judge" ? "judge" : "design";
+    if (path === "/switch") {                                       // 설계 ↔ 판정 ↔ 규격 전환
+      const mode = modeOf(new URLSearchParams(query).get("mode"));
       goReplace(last[mode] ? "#/dash?" + last[mode] : "#/" + mode);
       return;
     }
-    if (path === "/design" || path === "/judge") {
+    const isForm = isMode(path.slice(1));                           // 입력 화면(#/design·#/judge·#/spec)인가
+    if (isForm) {
       const mode = path.slice(1);
       if (new URLSearchParams(query).has("fresh")) {                // 입력 초기화 → 빈 입력 화면
         freshSet(mode);
@@ -427,8 +433,8 @@
       }
       return;
     }
-    if (path.endsWith(".xlsx")) {           // 엑셀 주소로 바로 들어오면 결과 화면으로
-      goReplace("#" + path.slice(0, -5) + (query ? "?" + query : ""));
+    if (/^\/[a-z]+\.[a-z]+$/.test(path)) {   // 내려받을 파일의 주소로 바로 들어오면(길게 눌러 새로 열기 등) 그 입력 화면으로
+      goReplace("#" + path.split(".")[0] + (query ? "?" + query : ""));
       return;
     }
     if (query) {
@@ -453,14 +459,13 @@
     const t = app.querySelector("title-holder");
     document.title = t ? t.dataset.title : "필터프레스 선정·판정";
     if (path === "/dash" && app.querySelector(".fpd")) {
-      const mode = new URLSearchParams(query).get("mode") === "judge" ? "judge" : "design";
-      lastSet(mode, query, st.newCalc);
+      lastSet(modeOf(new URLSearchParams(query).get("mode")), query, st.newCalc);
     }
     st.newCalc = false;
     syncWhen();
     window.scrollTo(0, 0);
     // 결과 화면 경고의 '입력창' 단추(#/design?…&goto=칸 이름) → 그 칸으로 내려가 깜빡임(dash.js)
-    const goto = (path === "/design" || path === "/judge") ? new URLSearchParams(query).get("goto") : null;
+    const goto = isForm && window.fpGotoName ? window.fpGotoName(new URLSearchParams(query).get("goto")) : null;
     if (goto && window.fpGotoField) window.fpGotoField(goto);
   }
 
@@ -490,7 +495,7 @@
     const ld = t.closest("#app [data-load]");
     if (ld) {
       e.preventDefault();
-      openSaved(ld.dataset.load === "judge" ? "judge" : "design");
+      openSaved(modeOf(ld.dataset.load));
       return;
     }
     if (t.closest("#app [data-restart]")) {
@@ -525,7 +530,7 @@
     else location.hash = target;
   });
 
-  // ------------------------------------------------------------------ 엑셀(휴대폰 안에서 만들어 공유·저장)
+  // ------------------------------------------------------------------ 내려받을 파일(휴대폰 안에서 만들어 공유·저장): 계산서·판정서 엑셀, 규격서·외형도·CAD 설정표
   async function deliver(file) {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
@@ -544,32 +549,33 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
-  function makeExcel(kind, query) {
-    const p = st.rt.excel(kind, query);
+  function makeFile(a) {
+    const query = a.getAttribute("href").split("?")[1] || "";
+    const p = a.dataset.file ? st.rt.spec_file(a.dataset.file, query) : st.rt.excel(a.dataset.xlsx, query);
     try {
-      const [bytes, name] = p.toJs();
-      return new File([bytes], name, { type: XLSX });
+      const [bytes, name, type] = p.toJs();
+      return new File([bytes], name, { type: type || XLSX });
     } finally {
       p.destroy();
     }
   }
   document.addEventListener("click", async (e) => {
-    const a = e.target && e.target.closest && e.target.closest("#app a[data-xlsx]");
+    const a = e.target && e.target.closest && e.target.closest("#app a[data-xlsx], #app a[data-file]");
     if (!a) return;
     e.preventDefault();
     if (a._file) {
       deliver(a._file);
       return;
     }
-    const t0 = performance.now();
-    busy(true, "엑셀 만드는 중…");
+    const t0 = performance.now(), what = a.dataset.what || "엑셀";
+    busy(true, `${what} 만드는 중…`);
     await frame();
     try {
-      a._file = makeExcel(a.dataset.xlsx, a.getAttribute("href").split("?")[1] || "");
+      a._file = makeFile(a);
     } catch (err) {
       busy(false);
       console.error(err);
-      toast("엑셀을 만들지 못했습니다.");
+      toast(`${what} 파일을 만들지 못했습니다.`);
       return;
     }
     busy(false);
@@ -578,7 +584,7 @@
       return;
     }
     a.classList.add("ready");                // 오래 걸리면 한 번 더 눌러야 공유 창이 열린다(휴대폰 보안 규칙)
-    a.textContent = "엑셀 준비됨 — 눌러서 저장·공유";
+    a.textContent = `${what} 준비됨 — 눌러서 저장·공유`;
   });
 
   window.addEventListener("hashchange", route);
